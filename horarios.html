@@ -130,52 +130,52 @@ Selecciona la categoría ideal para ti
 
 <div class="card">
 <h2>2 a 4 años</h2>
-<img src="2a4.png">
+<img src="2a4.png" data-precio="2a4" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>5 años</h2>
-<img src="5anos.png">
+<img src="5anos.png" data-precio="5anos" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>6 años</h2>
-<img src="6anos.png">
+<img src="6anos.png" data-precio="6anos" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>7 a 10 años</h2>
-<img src="7a10.png">
+<img src="7a10.png" data-precio="7a10" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>11 a 13 años</h2>
-<img src="11a13.png">
+<img src="11a13.png" data-precio="11a13" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>14 a 19 años</h2>
-<img src="14a19.png">
+<img src="14a19.png" data-precio="14a19" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>20 a 25 años</h2>
-<img src="20a25.png">
+<img src="20a25.png" data-precio="20a25" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>26 a 35 años</h2>
-<img src="26a35.png">
+<img src="26a35.png" data-precio="26a35" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>Latino Individual</h2>
-<img src="latino-individual.png">
+<img src="latino-individual.png" data-precio="latino-individual" alt="Precios y horarios">
 </div>
 
 <div class="card">
 <h2>Latino Pareja</h2>
-<img src="latino-pareja.png">
+<img src="latino-pareja.png" data-precio="latino-pareja" alt="Precios y horarios">
 </div>
 
 <a href="index.html" class="back">
@@ -183,6 +183,49 @@ Selecciona la categoría ideal para ti
 </a>
 
 </div>
+
+<script>
+// «💲 Precios y horarios» (2026-12-11): la imagen de cada rango es la que
+// puso Recepción (Worker portalalumnas, GET /precios-horarios). Si eso falla
+// o la imagen no carga, se queda la fija de siempre (<llave>.png). Como esta
+// pantalla se deja prendida todo el día, vuelve a preguntar cada minuto y al
+// volver a la pestaña. Cada imagen nueva tiene URL nueva: nunca sale una
+// vieja de la caché.
+(function () {
+  var URL_PRECIOS = "https://portalalumnas.movedancea.workers.dev/precios-horarios";
+
+  function aplicar(rangos) {
+    var mapa = {};
+    rangos.forEach(function (r) { if (r && r.llave && r.url) mapa[r.llave] = r.url; });
+    document.querySelectorAll("img[data-precio]").forEach(function (img) {
+      var llave = img.getAttribute("data-precio");
+      var url = mapa[llave];
+      var fija = llave + ".png";
+      if (!url) {
+        if (img.getAttribute("src") !== fija) img.src = fija;
+        img.removeAttribute("data-actual");
+        return;
+      }
+      if (img.getAttribute("data-actual") === url) return;
+      // Primero se carga aparte: si falla, se queda la que ya se ve.
+      var prueba = new Image();
+      prueba.onload = function () { img.src = url; img.setAttribute("data-actual", url); };
+      prueba.src = url;
+    });
+  }
+
+  function cargar() {
+    fetch(URL_PRECIOS, { cache: "no-store" })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.success && Array.isArray(d.rangos)) aplicar(d.rangos); })
+      .catch(function () {});
+  }
+
+  cargar();
+  setInterval(cargar, 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) cargar(); });
+})();
+</script>
 
 </body>
 </html>
